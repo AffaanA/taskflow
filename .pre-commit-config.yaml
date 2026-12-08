@@ -1,0 +1,74 @@
+# Hooks run through installed tools (python, gitleaks, npm) because
+# Windows Application Control blocks pre-commit's downloaded launchers.
+# Hook tool versions: pre-commit-hooks==6.0.0 (pip), gitleaks (winget).
+repos:
+  - repo: local
+    hooks:
+      # General file hygiene
+      - id: trailing-whitespace
+        name: Trim trailing whitespace
+        entry: python -m pre_commit_hooks.trailing_whitespace_fixer
+        language: system
+        types: [text]
+      - id: end-of-file-fixer
+        name: Fix end of files
+        entry: python -m pre_commit_hooks.end_of_file_fixer
+        language: system
+        types: [text]
+      - id: check-yaml
+        name: Check YAML
+        entry: python -m pre_commit_hooks.check_yaml
+        language: system
+        types: [yaml]
+      - id: check-json
+        name: Check JSON
+        entry: python -m pre_commit_hooks.check_json
+        language: system
+        types: [json]
+      - id: check-merge-conflict
+        name: Check for merge conflicts
+        entry: python -m pre_commit_hooks.check_merge_conflict
+        language: system
+        types: [text]
+      - id: check-added-large-files
+        name: Check for large files
+        entry: python -m pre_commit_hooks.check_added_large_files --maxkb=500
+        language: system
+      - id: detect-private-key
+        name: Detect private keys
+        entry: python -m pre_commit_hooks.detect_private_key
+        language: system
+        types: [text]
+      - id: no-commit-to-branch
+        name: Block direct commits to main
+        entry: python -m pre_commit_hooks.no_commit_to_branch --branch main
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      # Secret scanning (scans the staged changes, so no file names)
+      - id: gitleaks
+        name: Detect hardcoded secrets (gitleaks)
+        entry: gitleaks git --pre-commit --staged --redact --verbose
+        language: system
+        pass_filenames: false
+
+      # App checks (run only when app files change)
+      - id: app-lint
+        name: ESLint (app)
+        entry: npm --prefix app run lint
+        language: system
+        files: ^app/.*\.(ts|js|mjs)$
+        pass_filenames: false
+      - id: app-format
+        name: Prettier check (app)
+        entry: npm --prefix app run format:check
+        language: system
+        files: ^app/
+        pass_filenames: false
+      - id: app-typecheck
+        name: TypeScript typecheck (app)
+        entry: npm --prefix app run typecheck
+        language: system
+        files: ^app/.*\.ts$
+        pass_filenames: false
