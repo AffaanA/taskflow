@@ -4,6 +4,7 @@ import { pinoHttp } from 'pino-http';
 import { logger } from './logger';
 import { isDatabaseReady } from './db';
 import { authRouter } from './auth/routes';
+import { projectsRouter, tasksRouter } from './projects/routes';
 
 export function createApp() {
   const app = express();
@@ -40,6 +41,9 @@ export function createApp() {
     }
   });
   app.use('/auth', authRouter);
+  app.use('/auth', authRouter);
+  app.use('/projects', projectsRouter);
+  app.use('/tasks', tasksRouter);
   // 404 for unknown routes
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not Found' });
