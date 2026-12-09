@@ -1,0 +1,22 @@
+name: taskflow
+
+services:
+  db:
+    image: postgres:17-alpine # pinned major version, same as we'll use on RDS
+    container_name: taskflow-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-taskflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-taskflow}
+    ports:
+      - '127.0.0.1:5432:5432' # only reachable from this machine, not your network
+    volumes:
+      - pgdata:/var/lib/postgresql/data # data survives container restarts
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

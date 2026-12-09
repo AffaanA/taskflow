@@ -2,6 +2,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { randomUUID } from 'node:crypto';
 import { pinoHttp } from 'pino-http';
 import { logger } from './logger';
+import { isDatabaseReady } from './db';
 
 export function createApp() {
   const app = express();
@@ -29,9 +30,13 @@ export function createApp() {
     res.status(200).json({ status: 'ok' });
   });
 
-  // Readiness: can it serve traffic? (later this will also check the database)
-  app.get('/ready', (_req, res) => {
-    res.status(200).json({ status: 'ready' });
+  // Readiness: can it serve traffic? Not ready if the database is unreachable.
+  app.get('/ready', async (_req, res) => {
+    if (await isDatabaseReady()) {
+      res.status(200).json({ status: 'ready', database: 'up' });
+    } else {
+      res.status(503).json({ status: 'not ready', database: 'down' });
+    }
   });
 
   // 404 for unknown routes
