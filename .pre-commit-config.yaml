@@ -61,11 +61,10 @@ repos:
         files: ^app/.*\.(ts|js|mjs)$
         pass_filenames: false
       - id: app-format
-        name: Prettier check (app)
-        entry: npm --prefix app run format:check
+        name: Prettier format (app)
+        entry: node app/node_modules/prettier/bin/prettier.cjs --write --ignore-unknown
         language: system
         files: ^app/
-        pass_filenames: false
       - id: app-typecheck
         name: TypeScript typecheck (app)
         entry: npm --prefix app run typecheck
