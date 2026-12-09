@@ -1,0 +1,18 @@
+# Never send these into the build
+node_modules
+dist
+coverage
+tests
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Not needed in the image
+Dockerfile
+.dockerignore
+.prettierrc
+.prettierignore
+eslint.config.mjs
