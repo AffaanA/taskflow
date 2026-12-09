@@ -1,6 +1,7 @@
 import { createApp } from './app';
 import { config } from './config';
 import { logger } from './logger';
+import { pool } from './db';
 
 const app = createApp();
 
@@ -12,12 +13,13 @@ function shutdown(signal: string) {
   logger.info({ signal }, 'Shutdown signal received, closing server');
 
   // Stop accepting new connections; finish in-flight requests
-  server.close((err) => {
+  server.close(async (err) => {
     if (err) {
       logger.error({ err }, 'Error during shutdown');
       process.exit(1);
     }
-    logger.info('Server closed cleanly');
+    await pool.end();
+    logger.info('Server and database connections closed cleanly');
     process.exit(0);
   });
 
