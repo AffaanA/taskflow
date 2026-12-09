@@ -14,7 +14,10 @@
     "format:check": "prettier --check .",
     "migrate:create": "node-pg-migrate create --migrations-dir migrations --migration-file-language sql",
     "migrate:up": "node-pg-migrate up --migrations-dir migrations",
-    "migrate:down": "node-pg-migrate down --migrations-dir migrations"
+    "migrate:down": "node-pg-migrate down --migrations-dir migrations",
+    "test": "node --import tsx --import ./tests/setup.ts --test --test-concurrency=1 tests/*.test.ts",
+    "test:watch": "node --import tsx --import ./tests/setup.ts --test --test-concurrency=1 --watch tests/*.test.ts",
+    "test:coverage": "node --import tsx --import ./tests/setup.ts --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=src/** --test-coverage-lines=70 tests/*.test.ts"
   },
   "engines": {
     "node": ">=24"
@@ -29,15 +32,20 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
     "dotenv": "^18.0.10",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "node-pg-migrate": "^9.0.1",
     "pino-pretty": "^13.2.0",
     "prettier": "^3.10.2",
+    "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
