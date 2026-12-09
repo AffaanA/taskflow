@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { pinoHttp } from 'pino-http';
 import { logger } from './logger';
 import { isDatabaseReady } from './db';
+import { authRouter } from './auth/routes';
 
 export function createApp() {
   const app = express();
@@ -38,7 +39,7 @@ export function createApp() {
       res.status(503).json({ status: 'not ready', database: 'down' });
     }
   });
-
+  app.use('/auth', authRouter);
   // 404 for unknown routes
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not Found' });
