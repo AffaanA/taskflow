@@ -1,22 +1,70 @@
 name: taskflow
 
+# Shared settings for every service built from the API image
+x-api-image: &api-image
+  build:
+    context: ./app
+  image: taskflow-api:local
+
+x-database-url: &database-url postgres://${POSTGRES_USER:-taskflow}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-taskflow}
+
 services:
   db:
-    image: postgres:17-alpine # pinned major version, same as we'll use on RDS
+    image: postgres:17-alpine
     container_name: taskflow-db
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-taskflow}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-taskflow}
     ports:
-      - '127.0.0.1:5432:5432' # only reachable from this machine, not your network
+      - '127.0.0.1:5432:5432'
     volumes:
-      - pgdata:/var/lib/postgresql/data # data survives container restarts
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # One-off job: apply database migrations, then exit
+  migrate:
+    <<: *api-image
+    command: ['npm', 'run', 'migrate:up']
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    <<: *api-image
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      LOG_LEVEL: info
+      DATABASE_URL: *database-url
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+    ports:
+      - '127.0.0.1:8080:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully # only start after migrations succeed
+    restart: unless-stopped
+
+    # ---- Container hardening ----
+    read_only: true # filesystem is read-only
+    tmpfs:
+      - /tmp # the only writable place, in memory
+    cap_drop:
+      - ALL # remove all Linux privileges
+    security_opt:
+      - no-new-privileges:true # can't gain privileges later
+    deploy:
+      resources:
+        limits:
+          memory: 256M # a memory leak can't take down the host
+          cpus: '0.5'
 
 volumes:
   pgdata:
