@@ -1,11 +1,10 @@
 # syntax=docker/dockerfile:1
 
-ARG NODE_IMAGE=node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS base
+
 # ---------- Stage 1: install ALL dependencies (needed to compile) ----------
-FROM ${NODE_IMAGE} AS deps
+FROM base AS deps
 WORKDIR /app
-# Copy only the dependency files first, so this layer is cached
-# until package.json or package-lock.json changes
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 
@@ -16,13 +15,13 @@ COPY src ./src
 RUN npm run build
 
 # ---------- Stage 3: production dependencies only ----------
-FROM ${NODE_IMAGE} AS prod-deps
+FROM base AS prod-deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --ignore-scripts
 
 # ---------- Stage 4: final runtime image ----------
-FROM ${NODE_IMAGE} AS runtime
+FROM base AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
