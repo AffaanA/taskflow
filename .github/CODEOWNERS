@@ -1,0 +1,8 @@
+# Default owner for everything
+*                 @AffaanA
+
+# Sensitive areas: pipeline, infrastructure, deployment
+/.github/         @AffaanA
+/infra/           @AffaanA
+/deploy/          @AffaanA
+/app/Dockerfile   @AffaanA
