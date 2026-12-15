@@ -1,7 +1,7 @@
 variable "github_repo" {
   description = "GitHub repository allowed to assume the roles, as owner/name"
   type        = string
-  default     = "affaana/taskflow"
+  default     = "AffaanA/taskflow"
 }
 
 variable "apply_environment" {
