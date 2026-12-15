@@ -2,8 +2,10 @@ data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
 
 locals {
-  # Same naming pattern as the bootstrap stack, so nothing is hard-coded
   state_bucket = "taskflow-tfstate-${data.aws_caller_identity.current.account_id}-${data.aws_region.current.region}"
+
+  # GitHub's OIDC subject for this repo, including immutable IDs
+  github_subject = "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repo}@${var.github_repo_id}"
 }
 
 # ---------------- Trust GitHub's token issuer ----------------
@@ -33,7 +35,7 @@ data "aws_iam_policy_document" "plan_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:pull_request"]
+      values   = ["${local.github_subject}:pull_request"]
     }
   }
 }
@@ -85,7 +87,7 @@ data "aws_iam_policy_document" "apply_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:environment:${var.apply_environment}"]
+            values   = ["${local.github_subject}:environment:${var.apply_environment}"]
     }
   }
 }
