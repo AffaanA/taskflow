@@ -181,6 +181,7 @@ jobs:
       matrix:
         stack:
           - infra/envs/dev/network
+          - infra/envs/dev/database
 
     defaults:
       run:

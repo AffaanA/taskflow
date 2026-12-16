@@ -10,7 +10,7 @@ terraform {
 
   backend "s3" {
     bucket       = "taskflow-tfstate-927725693503-us-east-2"
-    key          = "dev/network/terraform.tfstate"
+    key          = "global/github-oidc/terraform.tfstate"
     region       = "us-east-2"
     encrypt      = true
     use_lockfile = true # S3 native locking, no DynamoDB needed
