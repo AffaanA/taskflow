@@ -20,8 +20,7 @@ module "postgres" {
   vpc_id     = data.aws_vpc.this.id
   subnet_ids = data.aws_subnets.private.ids
 
-  # Temporary: anything inside the VPC. Narrowed to the EKS nodes' security group in the next step.
-  allowed_cidr_blocks = [data.aws_vpc.this.cidr_block]
+
 
   # Dev is throwaway: allow a clean destroy
   deletion_protection = false

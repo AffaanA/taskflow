@@ -1,0 +1,68 @@
+name: Ephemeral infra (up / down)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'up = create or update, down = destroy'
+        type: choice
+        options: [up, down]
+      stack:
+        description: 'Which on-demand stack'
+        type: choice
+        options:
+          - infra/envs/dev/eks
+
+permissions:
+  contents: read
+
+# Same group as the apply job: never two Terraform runs on one stack at once
+concurrency:
+  group: terraform-apply-${{ inputs.stack }}
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: '1.16.0'  # same as terraform.yml
+  AWS_REGION: us-east-2
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+
+jobs:
+  run:
+    name: ${{ inputs.action }} ${{ inputs.stack }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: infra-apply # same approval gate, same apply role
+
+    permissions:
+      contents: read
+      id-token: write
+
+    defaults:
+      run:
+        working-directory: ${{ inputs.stack }}
+
+    steps:
+      - uses: actions/checkout@<same pinned line as terraform.yml>
+
+      - uses: aws-actions/configure-aws-credentials@<same pinned line>
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@<same pinned line>
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - run: terraform init
+
+      - name: Up
+        if: inputs.action == 'up'
+        run: |
+          terraform plan -no-color -lock-timeout=120s -out=tfplan
+          terraform apply -no-color -lock-timeout=120s tfplan
+
+      - name: Down
+        if: inputs.action == 'down'
+        run: terraform destroy -auto-approve -no-color -lock-timeout=120s
