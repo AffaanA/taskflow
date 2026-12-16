@@ -40,9 +40,11 @@ resource "aws_eks_cluster" "this" {
 
   vpc_config {
     subnet_ids              = var.subnet_ids
-    endpoint_private_access = true                    # nodes talk to the API inside the VPC
-    endpoint_public_access  = true                    # you reach it from outside...
-    public_access_cidrs     = var.public_access_cidrs # ...but only from these IPs
+    endpoint_private_access = true
+    # Accepted risk for dev only: one /32 + IAM auth. Prod keeps the default (false). See ADR 0003.
+    #trivy:ignore:AVD-AWS-0040:exp:2027-06-30
+    endpoint_public_access = var.endpoint_public_access
+    public_access_cidrs    = var.public_access_cidrs
   }
 
   depends_on = [

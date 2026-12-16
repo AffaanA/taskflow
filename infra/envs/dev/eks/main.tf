@@ -56,10 +56,11 @@ resource "aws_route" "private_nat" {
 module "eks" {
   source = "../../../modules/eks"
 
-  name                = "taskflow-dev"
-  kubernetes_version  = var.kubernetes_version
-  subnet_ids          = data.aws_subnets.private.ids
-  public_access_cidrs = var.public_access_cidrs
+  name                   = "taskflow-dev"
+  kubernetes_version     = var.kubernetes_version
+  subnet_ids             = data.aws_subnets.private.ids
+  public_access_cidrs    = var.public_access_cidrs
+  endpoint_public_access = true # dev only, see ADR 0003
 
   admin_principal_arns = [
     var.sso_admin_role_arn,

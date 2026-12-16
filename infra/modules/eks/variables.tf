@@ -57,3 +57,9 @@ variable "node_max" {
   type        = number
   default     = 3
 }
+
+variable "endpoint_public_access" {
+  description = "Expose the API endpoint publicly (restricted by public_access_cidrs). Keep false outside dev."
+  type        = bool
+  default     = false
+}
