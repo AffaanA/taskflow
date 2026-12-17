@@ -76,7 +76,9 @@ jobs:
       fail-fast: false
       matrix:
         stack:
-          - infra/envs/dev/network   # add new stacks here (eks, database...)
+          - infra/envs/dev/network
+          - infra/envs/dev/database
+          - infra/envs/dev/eks  # add new stacks here (eks, database...)
 
     defaults:
       run:
@@ -182,6 +184,7 @@ jobs:
         stack:
           - infra/envs/dev/network
           - infra/envs/dev/database
+
 
     defaults:
       run:
