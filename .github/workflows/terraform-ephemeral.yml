@@ -12,6 +12,10 @@ on:
         type: choice
         options:
           - infra/envs/dev/eks
+      allowed_ip:
+        description: 'Your public IP for kubectl (from checkip.amazonaws.com). Empty = value in terraform.tfvars'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -59,8 +63,16 @@ jobs:
 
       - name: Up
         if: inputs.action == 'up'
+        env:
+          ALLOWED_IP: ${{ inputs.allowed_ip }}
         run: |
-          terraform plan -no-color -lock-timeout=120s -out=tfplan
+          args=()
+          if [ -n "$ALLOWED_IP" ]; then
+            # Accept a plain IPv4 address only: never pass free text into a command
+            [[ "$ALLOWED_IP" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "allowed_ip is not an IPv4 address"; exit 1; }
+            args+=("-var=public_access_cidrs=[\"$ALLOWED_IP/32\"]")
+          fi
+          terraform plan -no-color -lock-timeout=120s "${args[@]}" -out=tfplan
           terraform apply -no-color -lock-timeout=120s tfplan
 
       - name: Down
