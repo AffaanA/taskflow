@@ -1,3 +1,3 @@
 kubernetes_version  = "1.37"                                                                                                    # from: aws eks describe-cluster-versions --default-only ...
 sso_admin_role_arn  = "arn:aws:iam::927725693503:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_adminuser_9cbaedab56c69eb6" # from the list-roles command
-public_access_cidrs = ["139.135.55.10/32"]                                                                                      # from: curl -s https://checkip.amazonaws.com
+public_access_cidrs = ["139.135.55.63/32"]                                                                                      # from: curl -s https://checkip.amazonaws.com
