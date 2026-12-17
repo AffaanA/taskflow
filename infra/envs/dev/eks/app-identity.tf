@@ -1,10 +1,15 @@
-# The database, found by its identifier (works even while it's stopped)
+# External Secrets Operator reads Secrets Manager on behalf of the apps.
+# Its controller pod gets this role through EKS Pod Identity.
+
 data "aws_db_instance" "taskflow" {
   db_instance_identifier = "taskflow-dev"
 }
 
-# Only EKS Pod Identity may assume this role
-data "aws_iam_policy_document" "api_assume" {
+data "aws_secretsmanager_secret" "jwt" {
+  name = "taskflow/dev/jwt-secret"
+}
+
+data "aws_iam_policy_document" "eso_assume" {
   statement {
     actions = ["sts:AssumeRole", "sts:TagSession"]
     principals {
@@ -14,30 +19,33 @@ data "aws_iam_policy_document" "api_assume" {
   }
 }
 
-resource "aws_iam_role" "api" {
-  name               = "taskflow-dev-api"
-  description        = "Identity of the taskflow API pods"
-  assume_role_policy = data.aws_iam_policy_document.api_assume.json
+resource "aws_iam_role" "eso" {
+  name               = "taskflow-dev-external-secrets"
+  description        = "External Secrets Operator: read the taskflow app secrets"
+  assume_role_policy = data.aws_iam_policy_document.eso_assume.json
 }
 
-# Least privilege: read ONE secret, nothing else in the account
-data "aws_iam_policy_document" "api_secret" {
+# Least privilege: exactly these two secrets, read-only
+data "aws_iam_policy_document" "eso_read" {
   statement {
-    actions   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
-    resources = [data.aws_db_instance.taskflow.master_user_secret[0].secret_arn]
+    actions = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+    resources = [
+      data.aws_db_instance.taskflow.master_user_secret[0].secret_arn,
+      data.aws_secretsmanager_secret.jwt.arn,
+    ]
   }
 }
 
-resource "aws_iam_role_policy" "api_secret" {
-  name   = "read-db-secret"
-  role   = aws_iam_role.api.id
-  policy = data.aws_iam_policy_document.api_secret.json
+resource "aws_iam_role_policy" "eso_read" {
+  name   = "read-taskflow-secrets"
+  role   = aws_iam_role.eso.id
+  policy = data.aws_iam_policy_document.eso_read.json
 }
 
-# The link: pods in namespace "taskflow" running as service account "taskflow-api" get this role
-resource "aws_eks_pod_identity_association" "api" {
+# The ESO Helm chart runs as service account "external-secrets" in namespace "external-secrets"
+resource "aws_eks_pod_identity_association" "eso" {
   cluster_name    = module.eks.cluster_name
-  namespace       = "taskflow"
-  service_account = "taskflow-api"
-  role_arn        = aws_iam_role.api.arn
+  namespace       = "external-secrets"
+  service_account = "external-secrets"
+  role_arn        = aws_iam_role.eso.arn
 }
