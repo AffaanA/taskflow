@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: taskflow
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: taskflow
+    includeSelectors: false
+
+resources:
+  - serviceaccount.yaml
+  - migration-job.yaml
+  - deployment.yaml
+  - service.yaml
+  - pdb.yaml
+  - networkpolicy.yaml
+
+# Amazon's public RDS CA bundle → ConfigMap. The name gets a content hash,
+# so a new bundle automatically rolls the pods.
+configMapGenerator:
+  - name: rds-ca
+    files:
+      - global-bundle.pem
+    options:
+      annotations:
+        argocd.argoproj.io/sync-wave: "-2"
+
+# The ONE place the version lives. In step 24, CI will update this digest.
+images:
+  - name: taskflow-api
+    newName: ghcr.io/affaana/taskflow-api
+    digest: sha256:d7d151e3042b4005305af2150bfd171cd797e86a4cf73bb26c32680b1a06c55a

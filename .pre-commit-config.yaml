@@ -17,7 +17,7 @@ repos:
         types: [text]
       - id: check-yaml
         name: Check YAML
-        entry: python -m pre_commit_hooks.check_yaml
+        entry: python -m pre_commit_hooks.check_yaml --allow-multiple-documents
         language: system
         types: [yaml]
       - id: check-json
