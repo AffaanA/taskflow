@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskflow-api
+  labels:
+    app.kubernetes.io/name: taskflow-api
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: taskflow-api
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0 # never drop below 2 ready pods during a rollout
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: taskflow-api
+        app.kubernetes.io/part-of: taskflow
+    spec:
+      serviceAccountName: taskflow-api
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      # One pod per AZ, so losing a zone doesn't take the API down
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: taskflow-api
+      containers:
+        - name: api
+          image: taskflow-api
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - { name: NODE_ENV, value: production }
+            - { name: PORT, value: "3000" }
+            - { name: LOG_LEVEL, value: info }
+          envFrom:
+            - secretRef:
+                name: taskflow-api-secrets # DATABASE_URL + JWT_SECRET
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 256Mi } # memory limit stops leaks; no CPU limit avoids throttling
+          startupProbe: # give a slow start time before liveness kicks in
+            httpGet: { path: /health, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe: # process stuck → restart it
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          readinessProbe: # DB unreachable → stop sending it traffic (don't restart)
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 5
+          lifecycle:
+            preStop: # let load balancers stop sending traffic before shutdown begins
+              sleep:
+                seconds: 5
+          volumeMounts:
+            - { name: rds-ca, mountPath: /etc/rds-ca, readOnly: true }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: rds-ca
+          configMap:
+            name: rds-ca
+        - name: tmp
+          emptyDir: {}
