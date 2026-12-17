@@ -1,4 +1,5 @@
 name: Ephemeral infra (up / down)
+run-name: ${{ inputs.action }} ${{ inputs.stack }}
 
 on:
   workflow_dispatch:
