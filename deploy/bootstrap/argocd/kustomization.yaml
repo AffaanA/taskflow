@@ -4,4 +4,4 @@ namespace: argocd
 resources:
   - namespace.yaml
   # Pinned release: never "stable" or "latest" for something that controls the whole cluster
-  - https://raw.githubusercontent.com/argoproj/argo-cd/<ARGOCD_VERSION>/manifests/install.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.7/manifests/install.yaml
