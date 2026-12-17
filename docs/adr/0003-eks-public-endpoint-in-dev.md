@@ -13,6 +13,7 @@ cost and setup time to a dev cluster that is created and destroyed every session
 - Only `envs/dev/eks` enables it, restricted by `public_access_cidrs` to a single /32.
 - Every API call still requires IAM authentication through EKS access entries.
 - The Trivy check is suppressed inline on that one attribute, with an expiry date.
+- The developer's ISP rotates addresses within 139.135.55.0/24, so dev allows that /24 rather than a single /32.
 
 ## Consequences
 - kubectl works directly from the developer laptop in dev.

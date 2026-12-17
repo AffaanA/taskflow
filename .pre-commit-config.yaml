@@ -45,6 +45,19 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+              # Block template placeholders like <SOMETHING_UPPERCASE> or <same pinned line>
+      - id: no-placeholders
+        name: Block unfilled placeholders
+        entry: '<[A-Z][A-Z_]+>|<same pinned'
+        language: pygrep
+        files: ^(deploy/|infra/|\.github/)
+              # Terraform formatting (tf and tfvars)
+      - id: terraform-fmt
+        name: Terraform fmt
+        entry: terraform fmt -recursive infra
+        language: system
+        files: ^infra/.*\.(tf|tfvars)$
+        pass_filenames: false
 
       # Secret scanning (scans the staged changes, so no file names)
       - id: gitleaks
