@@ -13,7 +13,7 @@ on:
         options:
           - infra/envs/dev/eks
       allowed_ip:
-        description: 'Your public IP for kubectl (from checkip.amazonaws.com). Empty = value in terraform.tfvars'
+        description: 'IPv4 or CIDR /24-/32 allowed to reach the cluster API. Empty = terraform.tfvars'
         type: string
         required: false
 
@@ -69,8 +69,9 @@ jobs:
           args=()
           if [ -n "$ALLOWED_IP" ]; then
             # Accept a plain IPv4 address only: never pass free text into a command
-            [[ "$ALLOWED_IP" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "allowed_ip is not an IPv4 address"; exit 1; }
-            args+=("-var=public_access_cidrs=[\"$ALLOWED_IP/32\"]")
+            [[ "$ALLOWED_IP" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}(/(2[4-9]|3[0-2]))?$ ]] || { echo "allowed_ip must be IPv4 or a /24-/32 CIDR"; exit 1; }
+            [[ "$ALLOWED_IP" == */* ]] || ALLOWED_IP="$ALLOWED_IP/32"
+            args+=("-var=public_access_cidrs=[\"$ALLOWED_IP\"]")
           fi
           terraform plan -no-color -lock-timeout=120s "${args[@]}" -out=tfplan
           terraform apply -no-color -lock-timeout=120s tfplan
