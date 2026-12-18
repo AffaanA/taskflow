@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aws-load-balancer-controller
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://aws.github.io/eks-charts
+    chart: aws-load-balancer-controller
+    targetRevision: 3.8.0 # pinned
+    helm:
+      releaseName: aws-load-balancer-controller
+      valuesObject:
+        clusterName: taskflow-dev
+        region: us-east-2
+        # Pods can't read EC2 instance metadata on EKS nodes (a security default), so tell it the VPC
+        vpcId: vpc-0a57ed45d2f0b23c5
+        serviceAccount:
+          create: true
+          name: aws-load-balancer-controller # must match the Pod Identity association
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
