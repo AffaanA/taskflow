@@ -5,6 +5,9 @@ on:
     branches: [main]
   push:
     branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/ci.yml'
 
 # Least privilege: the workflow can only READ the repo
 permissions:
@@ -157,6 +160,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
 
     # Extra permissions for THIS job only (least privilege per job)
     permissions:
@@ -217,3 +222,46 @@ jobs:
           echo "### Published image" >> "$GITHUB_STEP_SUMMARY"
           echo "\`${IMAGE}:sha-${GITHUB_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "Digest: \`${DIGEST}\`" >> "$GITHUB_STEP_SUMMARY"
+  # ---------------------------------------------------------------
+  promote:
+    name: Open deploy PR
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write       # push the bump branch
+      pull-requests: write  # open the PR
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bump image digest and open a deploy PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          set -euo pipefail
+          # Only ever write a real digest into the deploy config
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "::error::unexpected digest: $DIGEST"; exit 1; }
+
+          SHORT="${GITHUB_SHA::7}"
+          BRANCH="deploy/taskflow-api-$SHORT"
+          FILE=deploy/workloads/taskflow-api/kustomization.yaml
+
+          sed -i -E "s|^([[:space:]]*digest:[[:space:]]*).*|\1$DIGEST|" "$FILE"
+          if git diff --quiet; then
+            echo "Digest unchanged; nothing to deploy."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -am "deploy: taskflow-api $SHORT"
+          git push origin "$BRANCH"
+
+          gh pr create --base main --head "$BRANCH" \
+            --title "deploy: taskflow-api $SHORT" \
+            --body "Deploys image \`ghcr.io/affaana/taskflow-api@$DIGEST\`, built, scanned and cosign-signed from commit $GITHUB_SHA.
+
+          Merge to deploy: Argo CD rolls it out. Revert this PR to roll back."
