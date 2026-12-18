@@ -30,4 +30,4 @@ configMapGenerator:
 images:
   - name: taskflow-api
     newName: ghcr.io/affaana/taskflow-api
-    digest: sha256:d7d151e3042b4005305af2150bfd171cd797e86a4cf73bb26c32680b1a06c55a
+    digest: sha256:7ddfcb024854c1f5945525fe37a21aa9c2f3cf766d7b58e7de39ec4f06b3d29c
