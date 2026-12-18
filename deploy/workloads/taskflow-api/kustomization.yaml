@@ -14,6 +14,7 @@ resources:
   - service.yaml
   - pdb.yaml
   - networkpolicy.yaml
+  - ingress.yaml
 
 # Amazon's public RDS CA bundle → ConfigMap. The name gets a content hash,
 # so a new bundle automatically rolls the pods.

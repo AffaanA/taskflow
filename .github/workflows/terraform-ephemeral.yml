@@ -76,6 +76,15 @@ jobs:
           fi
           terraform plan -no-color -lock-timeout=120s "${args[@]}" -out=tfplan
           terraform apply -no-color -lock-timeout=120s tfplan
+      - name: Guard - no Kubernetes-made load balancers left
+        if: inputs.action == 'down'
+        run: |
+          left=$(aws elbv2 describe-load-balancers \
+            --query "length(LoadBalancers[?starts_with(LoadBalancerName, 'k8s-')])" --output text)
+          if [ "$left" != "0" ]; then
+            echo "::error::$left load balancer(s) created by Kubernetes still exist. Run ./scripts/teardown-gitops.sh first, then down again."
+            exit 1
+          fi
 
       - name: Down
         if: inputs.action == 'down'
