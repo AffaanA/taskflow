@@ -29,7 +29,7 @@ export function createApp() {
 
   // Liveness: is the process alive? (Kubernetes restarts the container if this fails)
   app.get('/health', (_req, res) => {
-    res.status(200).json({ status: 'ok' });
+    res.status(200).json({ status: 'ok', version: '2' });
   });
 
   // Readiness: can it serve traffic? Not ready if the database is unreachable.
@@ -40,7 +40,6 @@ export function createApp() {
       res.status(503).json({ status: 'not ready', database: 'down' });
     }
   });
-  app.use('/auth', authRouter);
   app.use('/auth', authRouter);
   app.use('/projects', projectsRouter);
   app.use('/tasks', tasksRouter);
