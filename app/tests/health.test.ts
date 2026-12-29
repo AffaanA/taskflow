@@ -14,7 +14,7 @@ describe('health and operational endpoints', () => {
   it('GET /health returns 200', async () => {
     const res = await request(app).get('/health');
     assert.equal(res.status, 200);
-    assert.deepEqual(res.body, { status: 'ok' });
+    assert.deepEqual(res.body, { status: 'ok', version: '2' });
   });
 
   it('GET /ready returns 200 when the database is reachable', async () => {
